@@ -3,6 +3,7 @@
 #include "shell/args.h"
 #include "fs/fs.h"
 #include "app/gudang.h"
+#include "monitor/monitor.h"
 #include "security/access.h"
 extern "C" void shutdown_system();
 
@@ -53,6 +54,7 @@ static bool parse_u32(const char* text, u32* result) {
 // Menambahkan barang ke inventaris gudang
 static void command_tambah(const char* argument, const ShellIO* io) {
     if (access::current_uid() != access::UID_ADMIN) {
+        monitor::access_denied();
         io->write("Akses ditolak: hanya admin yang boleh menambahkan barang.\n");
         return;
     }
@@ -109,6 +111,7 @@ static void command_cari(const char* argument, const ShellIO* io) {
 // Mengubah jumlah stok barang
 static void command_stok(const char* argument, const ShellIO* io) {
     if (access::current_uid() != access::UID_ADMIN) {
+        monitor::access_denied();
         io->write("Akses ditolak: hanya admin yang boleh mengubah stok.\n");
         return;
     }
@@ -141,6 +144,7 @@ static void command_stok(const char* argument, const ShellIO* io) {
 // Menghapus barang dari inventaris gudang
 static void command_hapus(const char* argument, const ShellIO* io) {
     if (access::current_uid() != access::UID_ADMIN) {
+        monitor::access_denied();
         io->write("Akses ditolak: hanya admin yang boleh menghapus barang.\n");
         return;
     }

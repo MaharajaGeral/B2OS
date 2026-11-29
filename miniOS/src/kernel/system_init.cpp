@@ -9,6 +9,7 @@
 #include "security/access.h"
 #include "fs/fs.h"
 #include "app/gudang.h"
+#include "monitor/monitor.h"
 
 #include "drivers/serial.h"
 #include "drivers/vga.h"
@@ -46,6 +47,7 @@ void initialize() {
 
     gudang::init();
     kernel_print("[ OK ] Gudang initialized\n");
+    monitor::init();
 
     // Mengaktifkan interrupt
     asm volatile("sti");
