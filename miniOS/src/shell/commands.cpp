@@ -460,7 +460,6 @@ void shell_execute_command(
     ) {
         command_help(io);
     }
-
     // ABOUT
     else if (
         command_length == 5 &&
@@ -468,7 +467,6 @@ void shell_execute_command(
     ) {
         command_about(io);
     }
-
     // VERSION
     else if (
         command_length == 7 &&
@@ -476,7 +474,6 @@ void shell_execute_command(
     ) {
         command_version(io);
     }
-
     // CLEAR
     else if (
         command_length == 5 &&
@@ -490,7 +487,6 @@ void shell_execute_command(
             );
         }
     }
-
     //EXIT
     else if (
         command_length == 4 &&
@@ -498,7 +494,6 @@ void shell_execute_command(
     ) {
         command_exit(io);
     }
-
     // PS
     else if (
         command_length == 2 &&
@@ -506,15 +501,13 @@ void shell_execute_command(
     ) {
         show_threads();
     }
-
-        // THREAD
+    // THREAD
     else if (
         command_length == 6 &&
         command_matches(command, command_length, "thread")
     ) {
         demo_thread();
     }
-
     // SCHED
     else if (
         command_length == 5 &&
@@ -522,7 +515,6 @@ void shell_execute_command(
     ) {
         demo_sched();
     }
-
     // RACE
     else if (
         command_length == 4 &&
@@ -530,7 +522,6 @@ void shell_execute_command(
     ) {
         demo_race();
     }
-
     // SEM
     else if (
         command_length == 3 &&
@@ -545,14 +536,13 @@ void shell_execute_command(
     ) {
         demo_deadlock();
     }
-        // FILESYSTEM
+    // FILESYSTEM
     else if (
         command_length == 2 &&
         command_matches(command, command_length, "fs")
     ) {
         command_fs(io);
     }
-
     // TRACE
     else if (
         command_length == 5 &&
@@ -560,7 +550,6 @@ void shell_execute_command(
     ) {
         command_trace(input, io);
     }
-
     // ARGS (uji pengurai argumen)
     else if (
         command_length == 4 &&
@@ -568,36 +557,31 @@ void shell_execute_command(
     ) {
         command_args(input, io);
     }
-
-        // WAREHOUSE
+    // WAREHOUSE
     else if (
         command_length == 6 &&
         command_matches(command, command_length, "tambah")
     ) {
         command_tambah(input, io);
     }
-
     else if (
         command_length == 6 &&
         command_matches(command, command_length, "daftar")
     ) {
         command_daftar(io);
     }
-
     else if (
         command_length == 4 &&
         command_matches(command, command_length, "cari")
     ) {
         command_cari(input, io);
     }
-
     else if (
         command_length == 4 &&
         command_matches(command, command_length, "stok")
     ) {
         command_stok(input, io);
     }
-
     else if (
         command_length == 5 &&
         command_matches(command, command_length, "hapus")
