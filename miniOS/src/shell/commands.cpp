@@ -4,6 +4,7 @@
 #include "fs/fs.h"
 #include "app/gudang.h"
 #include "monitor/monitor.h"
+#include "monitor/monitor_ui.h"
 #include "security/access.h"
 extern "C" void shutdown_system();
 
@@ -219,6 +220,7 @@ static void command_help(const ShellIO* io) {
 
         "\n[ GENERAL COMMANDS ]\n"
         "  help       - Menampilkan daftar perintah\n"
+        "  monitor    - Membuka System Monitor\n"
         "  clear      - Membersihkan layar terminal\n"
         "  about      - Menampilkan informasi B2OS\n"
         "  version    - Menampilkan versi sistem\n"
@@ -556,6 +558,11 @@ void shell_execute_command(
         command_matches(command, command_length, "args")
     ) {
         command_args(input, io);
+    }
+    // MONITOR
+    else if (command_length == 7 &&
+         command_matches(command, command_length, "monitor")) {
+    monitor_ui::open();
     }
     // WAREHOUSE
     else if (

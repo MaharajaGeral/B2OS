@@ -26,6 +26,11 @@ namespace vga {
     // tidak hilang ketika pop-up ditutup.
     static u16 screen[W * H];
     static bool screen_ready = false;
+    // Menandakan bahwa layar sedang digunakan oleh aplikasi full-screen.
+    static bool session_active = false;
+
+    // Menyimpan tampilan uptime selama session berlangsung.
+    static u16 session_uptime[10];
 
     static void ensure_screen() {
         if (screen_ready) return;
@@ -45,21 +50,29 @@ namespace vga {
 
     // Menulis satu sel teks: selalu ke screen[], ke VGA hanya bila tidak tertutup pop-up
     static void put_cell(int r, int c, u16 cell) {
-        screen[r * W + c] = cell;
-        if (!covered(r, c)) {
-            VGA[r * W + c] = cell;
-        }
+    screen[r * W + c] = cell;
+
+    // Ketika monitor terbuka, cukup perbarui buffer terminal.
+    if (session_active) {
+        return;
+    }
+
+    if (!covered(r, c)) {
+        VGA[r * W + c] = cell;
+    }
     }
 
     // Menggambar ulang seluruh layar dari screen[] (kecuali area pop-up dan jam "UP")
     static void repaint() {
-        for (int r = 0; r < H; r++) {
-            for (int c = 0; c < W; c++) {
-                if (r == 0 && c >= UPTIME_COL) continue;
-                if (covered(r, c)) continue;
-                VGA[r * W + c] = screen[r * W + c];
-            }
+    if (session_active) return;
+
+    for (int r = 0; r < H; r++) {
+        for (int c = 0; c < W; c++) {
+            if (r == 0 && c >= UPTIME_COL) continue;
+            if (covered(r, c)) continue;
+            VGA[r * W + c] = screen[r * W + c];
         }
+    }
     }
 
     // Menutup pop-up (pemanggil sudah menonaktifkan interrupt)
@@ -84,6 +97,8 @@ namespace vga {
 
     // Memperbarui posisi kursor hardware
     static void update_cursor() {
+        if (session_active) return;
+
         u16 pos = (u16)(row * W + col);
         outb(0x3D4, 0x0F);
         outb(0x3D5, (u8)(pos & 0xFF));
@@ -146,6 +161,11 @@ namespace vga {
     // Menggulung tampilan: lines > 0 naik, lines < 0 turun
     void scroll_view(int lines) {
         u32 f = irq_save();
+        if (session_active) {
+        irq_restore(f);
+        return;
+        }
+
         ensure_screen();
 
         int target = view_offset + lines;
@@ -180,8 +200,8 @@ namespace vga {
         for (int i = 0; i < W * H; i++) {
             u16 cell = (u16)' ' | (COLOR << 8);
             screen[i] = cell;
-            if (!covered(i / W, i % W)) {
-                VGA[i] = cell;
+            if (!session_active && !covered(i / W, i % W)) {
+            VGA[i] = cell;
             }
         }
         screen_ready = true;
@@ -272,14 +292,104 @@ namespace vga {
         irq_restore(f);
     }
 
+    // ---------- Full-screen session ----------
+    // Memulai tampilan full-screen tanpa menghapus buffer terminal.
+    void begin_screen_session() {
+        u32 f = irq_save();
+
+        if (session_active) {
+            irq_restore(f);
+            return;
+        }
+
+        ensure_screen();
+
+        // Kembalikan terminal ke tampilan normal.
+        leave_view();
+
+        // Tutup pop-up yang mungkin masih aktif.
+        overlay_hide_locked();
+
+        // Simpan tampilan uptime.
+        for (int i = 0; i < 10; i++) {
+            session_uptime[i] = VGA[i + UPTIME_COL];
+        }
+
+        // Aktifkan mode full-screen.
+        session_active = true;
+
+        // Bersihkan seluruh layar monitor.
+        u16 blank = (u16)' ' | ((u16)0x17 << 8);
+
+        for (int i = 0; i < W * H; i++) {
+            int r = i / W;
+            int c = i % W;
+
+            // Jangan menimpa area uptime.
+            if (r == 0 && c >= UPTIME_COL) {
+                continue;
+            }
+
+            VGA[i] = blank;
+        }
+
+        // Sembunyikan kursor terminal.
+        hide_cursor();
+
+        irq_restore(f);
+    }
+
+    // Menggambar satu karakter langsung ke layar VGA.
+    // Tidak mengubah buffer terminal maupun riwayat scrollback.
+    void screen_putc(int r, int c, char ch, u8 color) {
+        if (r < 0 || r >= H || c < 0 || c >= W) {
+            return;
+        }
+
+        u32 f = irq_save();
+
+        if (session_active) {
+            VGA[r * W + c] =
+                (u16)(u8)ch | ((u16)color << 8);
+        }
+
+        irq_restore(f);
+    }
+
+    // Mengakhiri full-screen session dan mengembalikan terminal.
+    void end_screen_session() {
+        u32 f = irq_save();
+
+        if (!session_active) {
+            irq_restore(f);
+            return;
+        }
+
+        session_active = false;
+
+        // Kembalikan tampilan terminal dari buffer screen[].
+        repaint();
+
+        // Pulihkan area uptime.
+        for (int i = 0; i < 10; i++) {
+            VGA[i + UPTIME_COL] = session_uptime[i];
+        }
+
+        // Tampilkan kembali kursor terminal.
+        update_cursor();
+
+        irq_restore(f);
+    }
+
     // ---------- API pop-up ----------
     bool overlay_show(int top, int left, int height, int width) {
         u32 f = irq_save();
         ensure_screen();
 
-        bool ok = view_offset == 0 &&
-                  top >= 1 && left >= 0 && height > 0 && width > 0 &&
-                  top + height <= H && left + width <= W;
+        bool ok = !session_active &&
+            view_offset == 0 &&
+            top >= 1 && left >= 0 && height > 0 && width > 0 &&
+            top + height <= H && left + width <= W;
 
         if (ok) {
             overlay_hide_locked();   // kalau sudah ada pop-up lama, tutup dulu

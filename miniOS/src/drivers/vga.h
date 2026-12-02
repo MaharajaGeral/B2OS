@@ -5,6 +5,11 @@ namespace vga {
     void clear();
     void putc(char c);
 
+    // ---------- Full-screen session ----------
+    void begin_screen_session();
+    void end_screen_session();
+    void screen_putc(int row, int col, char c, u8 color);
+
     // Menggulung tampilan layar. lines > 0: naik (melihat riwayat), lines < 0: turun.
     // Menulis karakter baru otomatis mengembalikan tampilan ke bagian paling bawah.
     void scroll_view(int lines);
