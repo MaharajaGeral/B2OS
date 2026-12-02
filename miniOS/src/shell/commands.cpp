@@ -51,6 +51,46 @@ static bool parse_u32(const char* text, u32* result) {
     *result = value;
     return true;
 }
+// Login atau berganti akun pengguna
+static void command_login(const ShellIO* io) {
+    if (!io->read_line) {
+        io->write("Input tidak tersedia.\n");
+        return;
+    }
+
+    char username[32];
+    char password[32];
+
+    io->write("\n=== B2OS LOGIN ===\n");
+
+    io->write("Username: ");
+    io->read_line(username, sizeof(username));
+
+    io->write("Password: ");
+    io->read_line(password, sizeof(password));
+
+    if (access::login(username, password)) {
+
+        // Membersihkan terminal setelah login berhasil
+        if (io->clear) {
+            io->clear();
+        }
+
+        io->write("\n================================\n");
+        io->write("       B2OS USER SESSION\n");
+        io->write("================================\n");
+
+        io->write("Login berhasil. Selamat datang, ");
+        io->write(access::current_name());
+        io->write("!\n\n");
+
+    } else {
+        io->write("\nLogin gagal. Username atau password salah.\n");
+        io->write("Akun aktif tetap: ");
+        io->write(access::current_name());
+        io->write("\n");
+    }
+}
 // Menambahkan barang ke inventaris gudang
 static void command_tambah(const char* argument, const ShellIO* io) {
     if (access::current_uid() != access::UID_ADMIN) {
@@ -182,6 +222,7 @@ static void command_help(const ShellIO* io) {
         "  clear      - Membersihkan layar terminal\n"
         "  about      - Menampilkan informasi B2OS\n"
         "  version    - Menampilkan versi sistem\n"
+        "  login      - Login atau berganti akun pengguna\n"
         "  exit       - Mematikan sistem B2OS\n"
 
         "\n[ SYSTEM & PROCESS ]\n"
@@ -563,7 +604,13 @@ void shell_execute_command(
     ) {
         command_hapus(input, io);
     }
-
+    // LOGIN
+    else if (
+        command_length == 5 &&
+        command_matches(command, command_length, "login")
+    ) {
+        command_login(io);
+    }
     // COMMAND NOT FOUND
     else {
         io->write(
