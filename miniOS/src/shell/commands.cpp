@@ -182,7 +182,6 @@ static void command_help(const ShellIO* io) {
         "  clear      - Membersihkan layar terminal\n"
         "  about      - Menampilkan informasi B2OS\n"
         "  version    - Menampilkan versi sistem\n"
-        "  echo       - Menampilkan teks\n"
         "  exit       - Mematikan sistem B2OS\n"
 
         "\n[ SYSTEM & PROCESS ]\n"
@@ -223,8 +222,9 @@ static void command_about(const ShellIO* io) {
     io->write(
         "\n"
         "B2OS\n"
-        "A simple operating system developed using C++.\n"
-        "Architecture: x86 (i386, 32-bit)\n"
+        "Sebuah Sistem Operasi yang dibangun menggunakan bahasa pemrograman C++.\n"
+        "Menggunakan Architecture: x86 (i386, 32-bit)\n"
+        "B2OS kami bangun untuk membantu user memanajemen gudang pribadi"
         "\n"
     );
 }
@@ -236,14 +236,6 @@ static void command_version(const ShellIO* io) {
     );
 }
 
-// Menampilkan teks setelah perintah echo
-static void command_echo(
-    const char* argument,
-    const ShellIO* io
-) {
-    io->write(argument);
-    io->write("\n");
-}
 
 // Uji pengurai argumen: menampilkan tiap token (sementara, untuk pengetesan)
 static void command_args(const char* argument, const ShellIO* io) {
@@ -456,14 +448,6 @@ void shell_execute_command(
                 "Clear command is not available.\n"
             );
         }
-    }
-
-    // ECHO
-    else if (
-        command_length == 4 &&
-        command_matches(command, command_length, "echo")
-    ) {
-        command_echo(input, io);
     }
 
     //EXIT
