@@ -51,14 +51,11 @@ static void worker_compute(void*) {        // tugas B: menghitung jumlah (CPU-bo
 }
 
 void demo_thread() {
-    bool old = thread::trace();
-    thread::set_trace(true);
     kernel_print("--- demo_thread: membuat 2 thread ---\n");
     sched::create("worker-A", worker_sleeper, nullptr);
     sched::create("worker-B", worker_compute, nullptr);
     wait_user_threads();
     kernel_print("--- demo_thread selesai. Ketik 'ps' untuk melihat status akhir ---\n");
-    thread::set_trace(old);
 }
 
 // ---------- demo_sched ----------
@@ -80,10 +77,6 @@ void demo_sched() {
 }
 
 void show_threads() { sched::print_threads(); }
-void trace_enable(bool on) { thread::set_trace(on); }
-bool trace_enabled() { return thread::trace(); }
-
-
 // ---------- demo_deadlock ----------
 
 // Dua mutex yang digunakan dalam simulasi.
@@ -168,9 +161,6 @@ static void lock_order_worker(void* arg) {
 }
 
 void demo_deadlock() {
-    bool old_trace = thread::trace();
-    thread::set_trace(true);
-
     kernel_print("\n========== DEADLOCK DEMO ==========\n");
 
     // ---------------------------------
@@ -206,8 +196,6 @@ void demo_deadlock() {
         // Thread yang dihentikan tidak boleh melanjutkan akses mutex.
         mutex_init(&deadlock_lock_a, "Lock A");
         mutex_init(&deadlock_lock_b, "Lock B");
-
-        thread::set_trace(old_trace);
         return;
     }
 
@@ -281,5 +269,4 @@ void demo_deadlock() {
 
     kernel_print("\n========== DEMO FINISHED ==========\n\n");
 
-    thread::set_trace(old_trace);
 }

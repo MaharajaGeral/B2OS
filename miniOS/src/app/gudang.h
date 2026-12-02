@@ -3,7 +3,7 @@
 #include "kernel/types.h"
 
 namespace gudang {
-void init();                                                 // buat mutex/semaphore + thread latar
+void init();                                                 // buat mutex + thread latar
 int  tambah(const char* nama, u32 stok, const char* rak);    // 0 atau FsErr
 int  ubah_stok(const char* nama, u32 stok);                  // 0 atau FsErr
 int  hapus(const char* nama);                                // 0 atau FsErr

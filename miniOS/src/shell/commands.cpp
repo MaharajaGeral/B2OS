@@ -232,10 +232,7 @@ static void command_help(const ShellIO* io) {
         "  thread     - Demo pembuatan dan status thread\n"
         "  sched      - Demo penjadwalan Round Robin\n"
         "  race       - Demo race condition dan mutex\n"
-        "  sem        - Demo penggunaan semaphore\n"
         "  deadlock   - Demo deadlock dan lock ordering\n"
-        "  trace      - Mengaktifkan atau menonaktifkan log thread\n"
-        "               Penggunaan: trace on|off\n"
 
         "\n[ FILESYSTEM ]\n"
         "  fs         - Menguji operasi RAMFS\n"
@@ -250,9 +247,6 @@ static void command_help(const ShellIO* io) {
         "               Penggunaan: stok <nama> <jumlah_baru>\n"
         "  hapus      - Menghapus barang dari gudang\n"
         "               Penggunaan: hapus <nama>\n"
-
-        "\n[ DEBUG & DEVELOPMENT ]\n"
-        "  args       - Menguji pemisahan argumen perintah\n"
 
         "\n========================================\n"
         "  Ketik nama perintah untuk menjalankan.\n"
@@ -277,50 +271,6 @@ static void command_version(const ShellIO* io) {
     io->write(
         "\nB2OS Version 1.0\n\n"
     );
-}
-
-
-// Uji pengurai argumen: menampilkan tiap token (sementara, untuk pengetesan)
-static void command_args(const char* argument, const ShellIO* io) {
-    char tokens[ARGS_MAX_TOKENS][ARGS_TOKEN_SIZE];
-    int count = args_split(argument, tokens);
-
-    if (count < 0) {
-        io->write("Argumen terlalu banyak (maks 4) atau terlalu panjang (maks 31 karakter).\n");
-        return;
-    }
-
-    for (int i = 0; i < count; i++) {
-        io->write("  token ");
-        char number[2] = { (char)('1' + i), '\0' };
-        io->write(number);
-        io->write(": [");
-        io->write(tokens[i]);
-        io->write("]\n");
-    }
-
-    if (count == 0) {
-        io->write("  (tidak ada argumen)\n");
-    }
-}
-
-// trace on|off : menyalakan/mematikan log perubahan status thread
-static void command_trace(const char* argument, const ShellIO* io) {
-    char tokens[ARGS_MAX_TOKENS][ARGS_TOKEN_SIZE];
-    int count = args_split(argument, tokens);
-
-    if (count == 1 && tokens[0][0] == 'o' && tokens[0][1] == 'n' && tokens[0][2] == '\0') {
-        trace_enable(true);
-        io->write("Trace thread: ON\n");
-    } else if (count == 1 && tokens[0][0] == 'o' && tokens[0][1] == 'f' &&
-               tokens[0][2] == 'f' && tokens[0][3] == '\0') {
-        trace_enable(false);
-        io->write("Trace thread: OFF\n");
-    } else if (count == 0) {
-        io->write(trace_enabled() ? "Trace thread: ON\n" : "Trace thread: OFF\n");
-    } else {
-        io->write("Pemakaian: trace on|off\n");
-    }
 }
 
 // Menguji operasi dasar RAMFS
@@ -503,7 +453,7 @@ void shell_execute_command(
     ) {
         show_threads();
     }
-    // THREAD
+        // THREAD
     else if (
         command_length == 6 &&
         command_matches(command, command_length, "thread")
@@ -524,13 +474,6 @@ void shell_execute_command(
     ) {
         demo_race();
     }
-    // SEM
-    else if (
-        command_length == 3 &&
-        command_matches(command, command_length, "sem")
-    ) {
-        demo_sem();
-    }
     // DEADLOCK
     else if (
         command_length == 8 &&
@@ -545,24 +488,10 @@ void shell_execute_command(
     ) {
         command_fs(io);
     }
-    // TRACE
-    else if (
-        command_length == 5 &&
-        command_matches(command, command_length, "trace")
-    ) {
-        command_trace(input, io);
-    }
-    // ARGS (uji pengurai argumen)
-    else if (
-        command_length == 4 &&
-        command_matches(command, command_length, "args")
-    ) {
-        command_args(input, io);
-    }
     // MONITOR
     else if (command_length == 7 &&
-         command_matches(command, command_length, "monitor")) {
-    monitor_ui::open();
+             command_matches(command, command_length, "monitor")) {
+        monitor_ui::open();
     }
     // WAREHOUSE
     else if (

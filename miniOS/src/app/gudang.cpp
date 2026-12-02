@@ -5,7 +5,6 @@
 #include "lib/string.h"
 #include "proc/scheduler.h"
 #include "sync/mutex.h"
-#include "sync/semaphore.h"
 
 namespace {
 
@@ -217,9 +216,7 @@ const u32 CATATAN_MAX = 48;     // panjang satu catatan (termasuk '\0')
 char      g_antrean[ANTREAN_N][CATATAN_MAX];
 int       g_tulis = 0;          // slot tulis berikutnya
 int       g_baca  = 0;          // slot baca berikutnya
-Semaphore g_slot_kosong;        // berapa slot yang masih kosong
-Semaphore g_item_terisi;        // berapa catatan yang menunggu dibaca
-Mutex     g_mutex_antrean;      // melindungi indeks dan isi antrean
+Mutex g_mutex_antrean;      // melindungi indeks dan isi antrean
 
 const char* nama_aksi(Jenis j) {
     switch (j) {
@@ -230,34 +227,61 @@ const char* nama_aksi(Jenis j) {
     }
 }
 
-// Producer: taruh satu catatan "<aksi> <nama>" ke antrean.
+// Producer: memasukkan catatan ke antrean.
 void catat(const char* aksi, const char* nama) {
-    sem_wait(&g_slot_kosong);              // tunggu bila antrean penuh
     mutex_lock(&g_mutex_antrean);
+
+    int berikutnya = (g_tulis + 1) % ANTREAN_N;
+
+    // Jika antrean penuh, catatan dilewati.
+    if (berikutnya == g_baca) {
+        mutex_unlock(&g_mutex_antrean);
+        return;
+    }
+
     char* slot = g_antrean[g_tulis];
     u32 n = 0;
-    for (u32 i = 0; aksi[i] && n + 1 < CATATAN_MAX; i++) slot[n++] = aksi[i];
-    if (n + 1 < CATATAN_MAX) slot[n++] = ' ';
-    for (u32 i = 0; nama[i] && n + 1 < CATATAN_MAX; i++) slot[n++] = nama[i];
+
+    for (u32 i = 0; aksi[i] && n + 1 < CATATAN_MAX; i++)
+        slot[n++] = aksi[i];
+
+    if (n + 1 < CATATAN_MAX)
+        slot[n++] = ' ';
+
+    for (u32 i = 0; nama[i] && n + 1 < CATATAN_MAX; i++)
+        slot[n++] = nama[i];
+
     slot[n] = '\0';
-    g_tulis = (g_tulis + 1) % ANTREAN_N;
+    g_tulis = berikutnya;
+
     mutex_unlock(&g_mutex_antrean);
-    sem_signal(&g_item_terisi);            // beri tahu consumer
 }
 
-// Consumer: thread latar yang mengambil catatan lalu mencetaknya lewat syslog.
+// Consumer: mengambil catatan dari antrean.
 void pencatat_main(void*) {
     for (;;) {
-        sem_wait(&g_item_terisi);          // tidur sampai ada catatan
         char salinan[CATATAN_MAX];
+        bool ada_catatan = false;
+
         mutex_lock(&g_mutex_antrean);
-        salin(salinan, CATATAN_MAX, g_antrean[g_baca]);
-        g_baca = (g_baca + 1) % ANTREAN_N;
+
+        if (g_baca != g_tulis) {
+            salin(salinan, CATATAN_MAX, g_antrean[g_baca]);
+            g_baca = (g_baca + 1) % ANTREAN_N;
+            ada_catatan = true;
+        }
+
         mutex_unlock(&g_mutex_antrean);
-        sem_signal(&g_slot_kosong);        // slot kembali kosong
-        syslog::log_s("APP", "catatan:", salinan);
+
+        if (ada_catatan) {
+            syslog::log_s("APP", "catatan:", salinan);
+        } else {
+            sched::sleep_ms(10);
+        }
     }
 }
+
+
 // ---------- akhir pencatat ----------
 
 int kerja_tambah(const Tugas* t) {
@@ -482,8 +506,6 @@ void init() {
     if (sudah_init) return;
     sudah_init = true;
     mutex_init(&g_mutex, "inventaris");
-    sem_init(&g_slot_kosong, ANTREAN_N);
-    sem_init(&g_item_terisi, 0);
     mutex_init(&g_mutex_antrean, "antrean");
     syslog::log("APP", "gudang siap (mutex inventaris dibuat)");
     if (!buat_thread_sistem("auditor", auditor_main)) {

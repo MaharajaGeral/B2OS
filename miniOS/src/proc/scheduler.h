@@ -14,7 +14,7 @@ void    yield();                  // serahkan CPU secara sukarela
 void    sleep_ms(u32 ms);         // tidur (status WAITING, bangun otomatis)
 void    exit();                   // akhiri thread (status TERMINATED)
 
-// Dipakai mutex/semaphore. Dipanggil dengan interrupt NONAKTIF.
+// Dipakai mutex. Dipanggil dengan interrupt NONAKTIF.
 void    block();                  // thread sekarang -> WAITING sampai dibangunkan unblock()
 void    unblock(Thread* t);       // bangunkan thread yang di-block: WAITING -> READY
 void    kill(Thread* t);          // paksa thread berstatus TERMINATED (untuk membersihkan demo deadlock)

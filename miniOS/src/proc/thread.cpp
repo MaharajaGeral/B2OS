@@ -8,7 +8,6 @@
 
 static Thread table[thread::MAX];
 static u8 stacks[thread::MAX][thread::STACK_SIZE] __attribute__((aligned(16)));
-static bool trace_on = false;
 
 void thread::init_table() {
     for (int i = 0; i < MAX; i++) {
@@ -19,8 +18,6 @@ void thread::init_table() {
 }
 
 Thread* thread::at(int i) { return &table[i]; }
-void thread::set_trace(bool on) { trace_on = on; }
-bool thread::trace() { return trace_on; }
 
 const char* thread::state_name(ThreadState s) {
     switch (s) {
@@ -37,7 +34,7 @@ const char* thread::state_name(ThreadState s) {
 // Ubah status thread. Kalau trace aktif, perubahan dicetak ke layar.
 void thread::set_state(Thread* t, ThreadState s) {
     monitor::thread_state(t, s);
-    if (trace_on && !t->is_system) {
+    if (!t->is_system) {
         u32 f = irq_save();
         kernel_print("[THREAD] T");
         kernel_print_dec(t->id);

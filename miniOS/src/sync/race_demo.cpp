@@ -1,10 +1,8 @@
 // Demo kriteria 4: sinkronisasi. Membuktikan race condition dan memperbaikinya.
 //  demo_race : dua thread menaikkan satu counter bersama, tanpa mutex lalu dengan mutex.
-//  demo_sem  : semaphore membatasi jumlah thread yang boleh masuk bersamaan.
 #include "proc/demo.h"
 #include "proc/scheduler.h"
 #include "sync/mutex.h"
-#include "sync/semaphore.h"
 #include "kernel/timer.h"
 #include "kernel/kernel.h"
 #include "kernel/cpu.h"
@@ -85,62 +83,4 @@ void demo_race() {
                                 : "  -> masih salah, cek mutex\n");
 
     kernel_print("--- demo_race selesai ---\n");
-}
-
-// ---------------------------------------------------------------
-// demo_sem: semaphore dengan 2 slot, 4 thread
-// ---------------------------------------------------------------
-static const int SLOTS = 2;
-static Semaphore slots;
-static volatile int inside = 0;
-static volatile int max_inside = 0;
-
-static void sem_worker(void* arg) {
-    u32 id = (u32)(unsigned long)arg;
-
-    say("[S", id, "] menunggu slot\n");
-    sem_wait(&slots);                      // slot habis -> thread berstatus WAITING
-
-    u32 f = irq_save();
-    inside = inside + 1;
-    if (inside > max_inside) max_inside = inside;
-    int now = inside;
-    irq_restore(f);
-    say2("[S", id, "] MASUK,  jumlah di dalam = ", (u32)now, "\n");
-
-    sched::sleep_ms(300);                  // memakai slot selama 300 ms
-
-    f = irq_save();
-    inside = inside - 1;
-    irq_restore(f);
-    say("[S", id, "] KELUAR\n");
-
-    sem_signal(&slots);                    // kembalikan slot, bangunkan yang menunggu
-}
-
-void demo_sem() {
-    bool old = thread::trace();
-    thread::set_trace(true);               // tampilkan perubahan status (WAITING terlihat)
-
-    sem_init(&slots, SLOTS);
-    inside = 0;
-    max_inside = 0;
-
-    kernel_print("--- demo_sem: semaphore ");
-    kernel_print_dec((u32)SLOTS);
-    kernel_print(" slot, 4 thread ---\n");
-
-    for (u32 i = 1; i <= 4; i++) {
-        char name[8] = { 's', 'e', 'm', '-', (char)('0' + i), 0, 0, 0 };
-        sched::create(name, sem_worker, (void*)(unsigned long)i);
-    }
-    wait_all_user_threads();
-
-    thread::set_trace(old);
-
-    say2("Maksimum thread di dalam bersamaan = ", (u32)max_inside,
-         ", batas semaphore = ", (u32)SLOTS, "\n");
-    kernel_print(max_inside <= SLOTS ? "-> OK, semaphore membatasi dengan benar\n"
-                                     : "-> SALAH, batas terlampaui\n");
-    kernel_print("--- demo_sem selesai ---\n");
 }
