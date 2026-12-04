@@ -99,6 +99,7 @@ static void command_tambah(const char* argument, const ShellIO* io) {
         io->write("Akses ditolak: hanya admin yang boleh menambahkan barang.\n");
         return;
     }
+    monitor::access_allowed();
 
     char tokens[ARGS_MAX_TOKENS][ARGS_TOKEN_SIZE];
     int count = args_split(argument, tokens);
@@ -129,6 +130,7 @@ static void command_tambah(const char* argument, const ShellIO* io) {
 }
 // Menampilkan seluruh barang di gudang
 static void command_daftar(const ShellIO* io) {
+    monitor::access_allowed();   // membaca daftar boleh untuk semua pengguna
     io->write("\n=== DAFTAR BARANG GUDANG ===\n");
 
     gudang::daftar();
@@ -137,6 +139,7 @@ static void command_daftar(const ShellIO* io) {
 }
 // Mencari barang berdasarkan nama
 static void command_cari(const char* argument, const ShellIO* io) {
+    monitor::access_allowed();   // mencari barang boleh untuk semua pengguna
     char tokens[ARGS_MAX_TOKENS][ARGS_TOKEN_SIZE];
     int count = args_split(argument, tokens);
 
@@ -156,6 +159,7 @@ static void command_stok(const char* argument, const ShellIO* io) {
         io->write("Akses ditolak: hanya admin yang boleh mengubah stok.\n");
         return;
     }
+    monitor::access_allowed();
 
     char tokens[ARGS_MAX_TOKENS][ARGS_TOKEN_SIZE];
     int count = args_split(argument, tokens);
@@ -189,6 +193,7 @@ static void command_hapus(const char* argument, const ShellIO* io) {
         io->write("Akses ditolak: hanya admin yang boleh menghapus barang.\n");
         return;
     }
+    monitor::access_allowed();
 
     char tokens[ARGS_MAX_TOKENS][ARGS_TOKEN_SIZE];
     int count = args_split(argument, tokens);

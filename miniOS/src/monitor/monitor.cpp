@@ -195,4 +195,9 @@ void access_denied() {
     commit(K_ACCESS, "DITOLAK", true);
 }
 
+void access_allowed() {
+    if (!relevant()) return;
+    commit(K_ACCESS, "DIIZINKAN", true);
+}
+
 }  // namespace monitor

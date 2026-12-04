@@ -17,4 +17,5 @@ void mem_bad();
 void fs_event(const char* op, const char* name);
 void access_event(const char* what);
 void access_denied();
+void access_allowed();
 }

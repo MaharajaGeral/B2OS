@@ -105,7 +105,7 @@ void sched::exit() {
     for (;;) asm volatile("hlt");                      // tidak pernah tercapai
 }
 
-// ---------- dasar untuk mutex dan semaphore ----------
+// ---------- dasar untuk mutex dan ----------
 
 // Thread sekarang menunggu sesuatu (bukan tidur berbatas waktu), lalu CPU diberikan ke thread lain.
 // Thread ini baru jalan lagi setelah ada yang memanggil unblock() untuknya.

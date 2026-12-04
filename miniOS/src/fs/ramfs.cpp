@@ -94,6 +94,7 @@ int create(const char* name, const char* content) {
     if (!access::allowed(Op::CREATE, access::current_uid(), 0)) {
         { monitor::access_denied(); return FS_EPERM; }
     }
+    monitor::access_allowed();
     if (!valid_name(name)) return FS_EINVAL;
     if (!initialized) init();
 
@@ -154,6 +155,7 @@ int read(const char* name, char* out, u32 out_cap) {
     irq_restore(f);
     { monitor::access_denied(); return FS_EPERM; }
 }
+    monitor::access_allowed();
 
     // Buffer harus cukup untuk data dan null terminator
     if (out_cap <= file->size) {
@@ -197,6 +199,7 @@ int write(const char* name, const char* content) {
     kfree(new_data);
     { monitor::access_denied(); return FS_EPERM; }
     }
+    monitor::access_allowed();
 
     // Ganti data lama dengan data baru
     char* old_data = files[idx].data;
@@ -228,6 +231,7 @@ int remove(const char* name) {
     irq_restore(f);
     { monitor::access_denied(); return FS_EPERM; }
     }
+    monitor::access_allowed();
 
     if (files[idx].data) {
         kfree(files[idx].data);
