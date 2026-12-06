@@ -18,4 +18,5 @@ void fs_event(const char* op, const char* name);
 void access_event(const char* what);
 void access_denied();
 void access_allowed();
+void new_command();   // dipanggil shell tiap perintah baru: kosongkan baris event lama
 }

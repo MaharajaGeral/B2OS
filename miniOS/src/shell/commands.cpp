@@ -393,6 +393,8 @@ void shell_execute_command(
         return;
     }
 
+    monitor::new_command();   // kosongkan baris monitor sisa perintah sebelumnya
+
     // Membaca nama perintah
     const char* command = input;
 

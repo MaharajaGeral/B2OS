@@ -141,11 +141,22 @@ void thread_state(const Thread* t, ThreadState s) {
     commit(K_THREAD, buf, true);
 }
 
+// Thread latar (auditor, pencatat, monitor, dll.) dianggap "tembus": context switch yang melewati
+// mereka dicatat sebagai perpindahan antar thread yang terlihat (shell dan thread biasa).
+// Tanpa ini, thread monitor selalu menggambar tepat setelah "shell > pencatat" (urutan Round Robin
+// berdasarkan id), sehingga baris switch tampak membeku pada teks yang sama.
+static bool is_helper(const Thread* t) { return t->is_system && t->id != 0; }
+static const Thread* prev_visible = nullptr;   // thread terlihat terakhir yang berjalan
+
 void context_switch(const Thread* from, const Thread* to) {
-    if (!from || !to || from == self || to == self) return;
+    if (!from || !to) return;
+    if (is_helper(to)) return;                         // masuk ke thread latar: tidak dicatat
+    const Thread* a = is_helper(from) ? prev_visible : from;
+    prev_visible = to;
+    if (!a || a == to) return;
     char buf[TEXT_MAX + 1];
     int n = 0;
-    put(buf, n, from->name);
+    put(buf, n, a->name);
     put(buf, n, " > ");
     put(buf, n, to->name);
     buf[n] = '\0';
@@ -198,6 +209,16 @@ void access_denied() {
 void access_allowed() {
     if (!relevant()) return;
     commit(K_ACCESS, "DIIZINKAN", true);
+}
+
+// Tiap perintah shell baru: baris event dari perintah sebelumnya dikosongkan, supaya kotak
+// hanya menampilkan aktivitas perintah yang sedang berjalan (bukan sisa perintah lama).
+void new_command() {
+    if (!ready) return;
+    u32 f = irq_save();
+    for (int k = 0; k < KINDS; k++) last[k][0] = '\0';
+    dirty = true;
+    irq_restore(f);
 }
 
 }  // namespace monitor
